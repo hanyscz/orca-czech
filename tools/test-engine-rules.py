@@ -120,6 +120,20 @@ class EngineRulesTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
             self.assertIn('nenalezeno povinné místo „popis katalogu“', result.stdout)
 
+    def test_prepare_waves_detects_extra_placeholders_in_existing_translation(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('prepare_waves', ROOT / 'tools/prepare-waves.py')
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        en_flat = {
+            'scope.uncheckedHost': "Couldn't check {{host}}",
+            'items.count_other': '{{count}} items',
+            'items.count_one': '1 item',
+        }
+        self.assertTrue(mod.has_extra_placeholders('scope.uncheckedHost', 'Nelze ověřit {{hostLabel}}', en_flat))
+        self.assertFalse(mod.has_extra_placeholders('scope.uncheckedHost', 'Nelze ověřit {{host}}', en_flat))
+        self.assertFalse(mod.has_extra_placeholders('items.count_one', '{{count}} položka', en_flat))
+
 
 if __name__ == '__main__':
     unittest.main()

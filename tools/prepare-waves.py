@@ -35,6 +35,17 @@ EN_PATH = 'src/renderer/src/i18n/locales/en.json'
 DANGEROUS = {'__proto__', 'prototype', 'constructor'}
 RAW = ['-H', 'Accept: application/vnd.github.raw+json']
 CYRILLIC = re.compile(r'[\u0400-\u04FF]')
+PLACEHOLDER = re.compile(r'\{\{[^}]*\}\}')
+PLURAL_EXTRA = re.compile(r'_(one|few|many)$')
+
+
+def has_extra_placeholders(key, cs_val, en_flat):
+    """Vrátí True, pokud stávající překlad obsahuje zástupný symbol navíc oproti EN."""
+    known = set(PLACEHOLDER.findall(en_flat[key]))
+    m = PLURAL_EXTRA.search(key)
+    if m and '{{count}}' in en_flat.get(key[:m.start()] + '_other', ''):
+        known.add('{{count}}')
+    return bool(set(PLACEHOLDER.findall(cs_val)) - known)
 
 
 from engine_rules import latest_release, load_rules
@@ -145,8 +156,8 @@ def main():
         # Filtr nepřeložených, pokud byl zadán parametr --untranslated
         if args.untranslated:
             cur_val = cs_flat.get(k)
-            # Chybějící nebo obsahující azbuku
-            if cur_val is None or CYRILLIC.search(cur_val):
+            # Chybějící, obsahující azbuku nebo s neplatným zástupným symbolem oproti EN
+            if cur_val is None or CYRILLIC.search(cur_val) or has_extra_placeholders(k, cur_val, en_flat):
                 filtered_keys.append(k)
         else:
             filtered_keys.append(k)
